@@ -1,0 +1,39 @@
+name: Coleta Diaria Cotacoes Balsas
+
+on:
+  schedule:
+    # Roda todo dia as 19h00 de Brasilia (22h00 UTC), logo apos o fechamento diario do Agrolink
+    - cron: '17 22 * * *'
+  workflow_dispatch: # Permite rodar manualmente com 1 clique no GitHub para testar
+
+permissions:
+  contents: write # Da permissao para o robo salvar os CSVs atualizados no repositorio
+
+jobs:
+  coletar-cotacoes:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar codigo do repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar Google Chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Instalar bibliotecas Python
+        run: pip install -r requirements.txt
+
+      - name: Executar scraper
+        run: python scraper.py
+
+      - name: Salvar CSVs atualizados no GitHub
+        run: |
+          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.name "github-actions[bot]"
+          git add historico_cotacoes_balsas.csv cotacoes_30_dias.csv
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Atualiza cotacoes de Balsas-MA" && git push)
